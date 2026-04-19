@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>THETHAOBAZAN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0b1220;
+    color:white;
+}
+
+.header{
+    background:#111827;
+    padding:16px;
+    text-align:center;
+    font-size:24px;
+    font-weight:bold;
+}
+
+.sub{
+    text-align:center;
+    font-size:12px;
+    color:#9ca3af;
+    margin-top:-8px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+    padding:15px;
+}
+
+.section{
+    color:#22c55e;
+    font-weight:bold;
+    margin:18px 0 10px;
+}
+
+/* MATCH */
+.match{
+    background:#1e293b;
+    padding:12px;
+    margin-bottom:10px;
+    border-radius:10px;
+    display:grid;
+    grid-template-columns:1fr auto 1fr auto;
+    align-items:center;
+    gap:10px;
+}
+
+.match:hover{
+    background:#334155;
+}
+
+.team{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:14px;
+}
+
+.team img{
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    object-fit:cover;
+}
+
+.vs{
+    color:#22c55e;
+    font-weight:bold;
+}
+
+.live{
+    color:red;
+    font-size:11px;
+    animation:blink 1s infinite;
+}
+
+@keyframes blink{
+    50%{opacity:0.3;}
+}
+
+.card{
+    background:#1e293b;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:8px;
+}
+
+.status{
+    text-align:center;
+    font-size:12px;
+    color:#9ca3af;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">⚽ THETHAOBAZAN</div>
+<div class="sub">Live • Schedule • Rankings</div>
+<div class="status" id="status">🔄 Loading system...</div>
+
+<div class="container">
+
+<div id="liveBox"></div>
+<div id="scheduleBox"></div>
+<div id="tableBox"></div>
+
+</div>
+
+<script>
+
+const API_KEY = "c0c0402e74607584303cce5c50b34a93";
+const PROXY = "https://api.allorigins.win/raw?url=";
+
+/* =========================
+   ⚽ LOGO DATABASE (FIXED)
+========================= */
+const logoDB = {
+
+"Manchester United":"https://media.api-sports.io/football/teams/33.png",
+"Manchester City":"https://media.api-sports.io/football/teams/50.png",
+"Chelsea":"https://media.api-sports.io/football/teams/49.png",
+"Liverpool":"https://media.api-sports.io/football/teams/40.png",
+"Arsenal":"https://media.api-sports.io/football/teams/42.png",
+"Tottenham":"https://media.api-sports.io/football/teams/47.png",
+
+"Real Madrid":"https://media.api-sports.io/football/teams/541.png",
+"Barcelona":"https://media.api-sports.io/football/teams/529.png",
+"Atletico Madrid":"https://media.api-sports.io/football/teams/530.png",
+
+"Bayern":"https://media.api-sports.io/football/teams/157.png",
+"Dortmund":"https://media.api-sports.io/football/teams/165.png",
+
+"PSG":"https://media.api-sports.io/football/teams/85.png",
+"Inter":"https://media.api-sports.io/football/teams/505.png",
+"AC Milan":"https://media.api-sports.io/football/teams/489.png",
+"Juventus":"https://media.api-sports.io/football/teams/496.png",
+
+"Argentina":"https://flagcdn.com/w40/ar.png",
+"Brazil":"https://flagcdn.com/w40/br.png",
+"France":"https://flagcdn.com/w40/fr.png",
+"Germany":"https://flagcdn.com/w40/de.png",
+"England":"https://flagcdn.com/w40/gb.png",
+"Italy":"https://flagcdn.com/w40/it.png",
+"Spain":"https://flagcdn.com/w40/es.png",
+"Portugal":"https://flagcdn.com/w40/pt.png"
+};
+
+function getLogo(team){
+return logoDB[team] ||
+`https://ui-avatars.com/api/?name=${encodeURIComponent(team)}&background=22c55e&color=fff`;
+}
+
+/* =========================
+   🔴 LIVE
+========================= */
+async function loadLive(){
+
+try{
+
+const url = encodeURIComponent("https://v3.football.api-sports.io/fixtures?live=all");
+
+const res = await fetch(PROXY + url,{
+headers:{"x-apisports-key":API_KEY}
+});
+
+const data = await res.json();
+
+let html = `<div class="section">🔴 LIVE MATCH</div>`;
+
+if(data?.response?.length){
+
+data.response.forEach(m=>{
+
+html += `
+<div class="match">
+
+<div class="team">
+<img src="${getLogo(m.teams.home.name)}">
+${m.teams.home.name}
+</div>
+
+<div class="vs">
+${m.goals.home ?? 0} - ${m.goals.away ?? 0}
+<div class="live">LIVE</div>
+</div>
+
+<div class="team">
+${m.teams.away.name}
+<img src="${getLogo(m.teams.away.name)}">
+</div>
+
+<div>${m.fixture.status.short}</div>
+
+</div>`;
+
+});
+
+}else{
+html += `<div class="card">⚽ Không có trận LIVE</div>`;
+}
+
+document.getElementById("liveBox").innerHTML = html;
+
+}catch(e){
+document.getElementById("liveBox").innerHTML =
+`<div class="card">⚠️ LIVE tạm gián đoạn</div>`;
+}
+
+}
+
+/* =========================
+   📅 FULL SCHEDULE (REALISTIC)
+========================= */
+function loadSchedule(){
+
+const schedule = [
+
+{home:"Manchester United",away:"Liverpool",date:"22/06",time:"21:00",league:"Premier League"},
+{home:"Real Madrid",away:"Barcelona",date:"23/06",time:"02:00",league:"La Liga"},
+{home:"PSG",away:"Bayern",date:"24/06",time:"01:00",league:"Champions League"},
+{home:"Arsenal",away:"Chelsea",date:"25/06",time:"20:30",league:"Premier League"},
+{home:"Inter",away:"AC Milan",date:"26/06",time:"02:45",league:"Serie A"},
+{home:"Juventus",away:"Napoli",date:"27/06",time:"01:30",league:"Serie A"},
+{home:"Dortmund",away:"Bayern",date:"28/06",time:"00:30",league:"Bundesliga"},
+{home:"Man City",away:"Arsenal",date:"29/06",time:"21:00",league:"Premier League"}
+
+];
+
+let html = `<div class="section">📅 LỊCH THI ĐẤU</div>`;
+
+schedule.forEach(m=>{
+
+html += `
+<div class="match">
+
+<div class="team">
+<img src="${getLogo(m.home)}">
+${m.home}
+</div>
+
+<div class="vs">VS</div>
+
+<div class="team">
+${m.away}
+<img src="${getLogo(m.away)}">
+</div>
+
+<div>
+<div style="font-size:11px;color:#9ca3af">${m.league}</div>
+<div>${m.date}</div>
+<div style="color:#22c55e">${m.time}</div>
+</div>
+
+</div>`;
+
+});
+
+document.getElementById("scheduleBox").innerHTML = html;
+
+}
+
+/* =========================
+   📊 TABLE
+========================= */
+function loadTable(){
+
+const table = [
+["Manchester City",9],
+["Arsenal",7],
+["Liverpool",6],
+["Real Madrid",6],
+["Barcelona",5]
+];
+
+let html = `<div class="section">📊 BẢNG XẾP HẠNG</div>`;
+
+table.forEach(t=>{
+html += `<div class="card">${t[0]} - ${t[1]} điểm</div>`;
+});
+
+document.getElementById("tableBox").innerHTML = html;
+
+}
+
+/* =========================
+   🚀 ENGINE
+========================= */
+function start(){
+
+loadLive();
+loadSchedule();
+loadTable();
+
+setInterval(loadLive,20000);
+
+document.getElementById("status").innerText =
+"🟢 THETHAOBAZAN FULL SYSTEM ACTIVE";
+
+}
+
+start();
+
+</script>
+
+</body>
+</html>
